@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlphaPics — Immersive Multi-Dimensional Photo Ecosystem</title>
+  <meta name="description" content="Discover, Save, and Download Stunning Images. Premium high-fidelity raw asset distribution repository.">
+  
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+  
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    /* Premium custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #09090b;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #27272a;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #3f3f46;
+    }
+    /* Masonry grid balance optimization */
+    .masonry-col {
+      break-inside: avoid;
+    }
+  </style>
+</head>
+<body x-data="alphaPicsApp()" x-init="initEcosystem()" class="bg-black text-zinc-100 selection:bg-indigo-500/30 selection:text-indigo-200 antialiased min-h-screen flex flex-col font-sans">
+
+  <nav class="sticky top-0 z-50 w-full border-b border-zinc-900 bg-black/70 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-8">
+        <button @click="navigate('home')" class="flex items-center gap-2.5 group cursor-pointer">
+          <div class="p-2 bg-gradient-to-tr from-indigo-600 to-cyan-500 rounded-xl shadow-lg shadow-indigo-500/20">
+            <i data-lucide="camera" class="w-5 h-5 text-white"></i>
+          </div>
+          <span class="text-xl font-black tracking-tight bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">
+            Alpha<span class="text-indigo-400">Pics</span>
+          </span>
+        </button>
+
+        <div class="hidden md:flex items-center gap-1.5">
+          <button @click="navigate('gallery')" :class="currentView === 'gallery' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-white'" class="px-4 py-2 rounded-xl text-sm font-medium transition cursor-pointer">
+            Gallery
+          </button>
+          <button @click="navigate('about')" :class="currentView === 'about' ? 'bg-zinc-800 text-white' : 'text-zinc-400 hover:text-white'" class="px-4 py-2 rounded-xl text-sm font-medium transition cursor-pointer">
+            About
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <button @click="navigate('gallery')" class="p-2 text-zinc-400 hover:text-white transition md:block hidden" title="Search Images">
+          <i data-lucide="search" class="w-5 h-5"></i>
+        </button>
+
+        <template x-if="isAuthenticated">
+          <div class="flex items-center gap-3">
+            <button @click="navigate('dashboard')" class="flex items-center gap-2 p-1.5 pr-3 bg-zinc-900/80 border border-zinc-800 rounded-xl hover:border-zinc-700 transition cursor-pointer">
+              <img :src="user.avatar" alt="Avatar" class="w-7 h-7 rounded-lg object-cover" />
+              <span class="text-xs font-semibold text-zinc-200 hidden sm:inline" x-text="user.name"></span>
+            </button>
+            <template x-if="user.role === 'admin'">
+              <button @click="navigate('admin')" :class="currentView === 'admin' ? 'bg-indigo-600 text-white' : 'bg-indigo-950 text-indigo-400 border border-indigo-900'" class="p-2 rounded-xl hover:bg-indigo-900 transition cursor-pointer" title="Admin Portal">
+                <i data-lucide="shield-alert" class="w-4.5 h-4.5"></i>
+              </button>
+            </template>
+            <button @click="logout()" class="p-2 text-zinc-400 hover:text-red-400 transition cursor-pointer" title="Disconnect Session">
+              <i data-lucide="log-out" class="w-4.5 h-4.5"></i>
+            </button>
+          </div>
+        </template>
+        <template x-if="!isAuthenticated">
+          <div class="flex items-center gap-2">
+            <button @click="navigate('auth-login')" class="text-sm font-medium text-zinc-300 hover:text-white px-3 py-2 transition cursor-pointer">Login</button>
+            <button @click="navigate('auth-register')" class="text-sm font-medium bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl shadow-lg shadow-indigo-600/20 transition cursor-pointer">Join Free</button>
+          </div>
+        </template>
+      </div>
+    </div>
+  </nav>
+
+  <main class="flex-grow">
+    
+    <div x-show="currentView === 'home'" x-transition class="space-y-24 pb-24">
+      <section class="relative w-full h-[80vh] flex items-center justify-center overflow-hidden bg-gradient-to-b from-indigo-950/20 via-black to-black border-b border-zinc-900">
+        <div class="absolute inset-0 z-0 opacity-40">
+          <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1920&auto=format&fit=crop&q=80" alt="Space" class="w-full h-full object-cover filter blur-[1px]">
+          <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
+        </div>
+        <div class="relative z-10 max-w-4xl mx-auto px-4 text-center space-y-6">
+          <span class="px-3 py-1 bg-indigo-500/10 border border-indigo-500/30 rounded-full text-indigo-400 text-xs font-semibold tracking-wide uppercase inline-flex items-center gap-1.5 mx-auto">
+            <i data-lucide="sparkles" class="w-3 h-3"></i> Unified Image Protocol v2.6
+          </span>
+          <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-white leading-[1.1]">
+            Discover Stunning Photography
+          </h1>
+          <p class="text-base sm:text-lg text-zinc-400 max-w-2xl mx-auto font-medium">
+            Discover, Save, and Download Stunning Images. High-performance repository configured for instant asset deployment.
+          </p>
+          
+          <form @submit.prevent="executeHeroSearch()" class="max-w-2xl mx-auto mt-8 flex items-center bg-zinc-900/80 backdrop-blur-xl border border-zinc-800 rounded-2xl p-1.5 focus-within:border-indigo-500 transition-all shadow-2xl">
+            <i data-lucide="search" class="text-zinc-500 ml-3 shrink-0 w-5 h-5"></i>
+            <input type="text" x-model="searchQuery" placeholder="Query context layer (e.g., Space, Abstract Art, Mountains)..." class="w-full bg-transparent px-3 py-3 text-sm text-white focus:outline-none placeholder-zinc-500">
+            <button type="submit" class="bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold px-5 py-3 rounded-xl transition shrink-0 cursor-pointer">Analyze</button>
+          </form>
+          <div class="flex justify-center items-center gap-4 pt-2">
+            <button @click="navigate('gallery')" class="text-xs font-semibold text-zinc-300 hover:text-white flex items-center gap-1.5 bg-zinc-900 px-4 py-2.5 rounded-xl border border-zinc-800 transition cursor-pointer">
+              Explore Gallery <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div>
+          <h2 class="text-2xl font-black text-white tracking-tight">Popular Taxonomies</h2>
+          <p class="text-xs text-zinc-500 mt-1">Surgically itemized environments populated across network repositories.</p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          <template x-for="cat in categories" :key="cat.name">
+            <button @click="selectCategoryAndRoute(cat.name)" class="group relative h-28 rounded-2xl overflow-hidden border border-zinc-900 bg-zinc-950 shadow-md flex items-end p-3 transition text-left hover:border-zinc-700 cursor-pointer">
+              <img :src="cat.cover" alt="" class="absolute inset-0 w-full h-full object-cover opacity-40 group-hover:scale-105 transition-transform duration-500" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
+              <div class="relative z-10 w-full flex justify-between items-center">
+                <span class="text-xs font-bold text-white tracking-tight" x-text="cat.name"></span>
+                <span class="text-[10px] bg-white/10 px-1.5 py-0.5 rounded text-zinc-300 font-mono">6</span>
+              </div>
+            </button>
+          </template>
+        </div>
+      </section>
+
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="flex justify-between items-end">
+          <div>
+            <h2 class="text-2xl font-black text-white tracking-tight flex items-center gap-2">
+              <i data-lucide="trending-up" class="text-indigo-400 w-5 h-5"></i> Trending Feed Streams
+            </h2>
+            <p class="text-xs text-zinc-500 mt-1">Highly requested asset structural sequences updated live.</p>
+          </div>
+          <button @click="navigate('gallery')" class="text-xs font-bold text-indigo-400 hover:text-indigo-300 transition flex items-center gap-1 cursor-pointer">
+            View All Matrix <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        
+        <div class="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
+          <template x-for="img in getTrendingImages()" :key="img.id">
+            <div class="masonry-col relative overflow-hidden rounded-2xl bg-zinc-900 border border-zinc-800 shadow-xl group">
+              <div class="relative overflow-hidden bg-zinc-950 aspect-auto cursor-zoom-in" @click="triggerLightbox(img)">
+                <img :src="img.thumbnailUrl" :alt="img.title" class="w-full h-auto object-cover transform transition duration-500 group-hover:scale-102 brightness-95 group-hover:brightness-100" />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-between p-4" @click.stop>
+                  <div class="flex justify-between items-center">
+                    <span class="text-[10px] font-bold px-2 py-0.5 bg-black/60 border border-zinc-800 text-cyan-400 rounded-lg" x-text="img.category"></span>
+                    <div class="flex gap-1.5">
+                      <button @click="toggleFavorite(img.id)" :class="isFavorite(img.id) ? 'bg-rose-600 border-rose-500 text-white' : 'bg-black/60 border-zinc-800 text-zinc-300'" class="p-2 rounded-xl border backdrop-blur-md transition cursor-pointer">
+                        <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button @click="viewAssetDetail(img)" class="p-2 bg-black/60 border border-zinc-800 text-zinc-300 hover:text-white rounded-xl transition backdrop-blur-md cursor-pointer">
+                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 class="text-xs font-bold text-white truncate" x-text="img.title"></h4>
+                    <div class="flex items-center justify-between mt-2 pt-2 border-t border-zinc-800/60">
+                      <div class="flex items-center gap-1.5">
+                        <img :src="img.author.avatar" alt="" class="w-4 h-4 rounded object-cover" />
+                        <span class="text-[10px] text-zinc-300 truncate max-w-[80px]" x-text="img.author.name"></span>
+                      </div>
+                      <div class="flex items-center gap-2 text-[10px] text-zinc-400 font-mono">
+                        <span class="flex items-center gap-0.5"><i data-lucide="eye" class="w-3 h-3"></i> <span x-text="img.views"></span></span>
+                        <button @click="downloadAsset(img)" class="hover:text-indigo-400 transition flex items-center gap-0.5 cursor-pointer"><i data-lucide="download" class="w-3 h-3"></i> <span x-text="img.downloads"></span></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      </section>
+
+      <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-gradient-to-r from-zinc-950 to-zinc-900 border border-zinc-900 rounded-3xl p-8 sm:p-12 grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
+          <div>
+            <div class="text-3xl sm:text-4xl font-black text-white font-mono">120+</div>
+            <p class="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-1">Dynamic Assets</p>
+          </div>
+          <div>
+            <div class="text-3xl sm:text-4xl font-black text-indigo-400 font-mono">20</div>
+            <p class="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-1">Taxonomies</p>
+          </div>
+          <div>
+            <div class="text-3xl sm:text-4xl font-black text-cyan-400 font-mono">24.8k</div>
+            <p class="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-1">Downloads fulfilled</p>
+          </div>
+          <div>
+            <div class="text-3xl sm:text-4xl font-black text-purple-400 font-mono">4,900+</div>
+            <p class="text-[10px] text-zinc-500 font-bold uppercase tracking-wider mt-1">Active Core Keys</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="max-w-4xl mx-auto px-4">
+        <div class="p-8 bg-gradient-to-tr from-indigo-950/30 via-zinc-950 to-zinc-950 border border-indigo-900/20 rounded-3xl text-center space-y-4">
+          <div class="p-3 bg-indigo-600/10 w-fit mx-auto rounded-2xl text-indigo-400 border border-indigo-500/10">
+            <i data-lucide="download-cloud" class="w-6 h-6"></i>
+          </div>
+          <h3 class="text-xl font-black text-white">Subscribe to Visual Dispatch</h3>
+          <p class="text-xs text-zinc-400 max-w-sm mx-auto">Receive zero-latency alert packets containing freshly synthesized category archives directly.</p>
+          
+          <div x-data="{ subbed: false }">
+            <template x-if="subbed">
+              <div class="p-3 bg-emerald-950/60 text-emerald-400 border border-emerald-900 rounded-xl text-xs font-semibold max-w-sm mx-auto">
+                Sync network validation packet successful. Checked logs.
+              </div>
+            </template>
+            <template x-if="!subbed">
+              <form @submit.prevent="subbed = true" class="max-w-md mx-auto flex items-center bg-zinc-900 border border-zinc-800 rounded-xl p-1 focus-within:border-indigo-500 transition">
+                <input type="email" required placeholder="operator@domain.xyz" class="w-full bg-transparent px-3 text-xs text-white focus:outline-none">
+                <button type="submit" class="bg-zinc-100 hover:bg-white text-black text-xs font-bold px-4 py-2.5 rounded-md transition shrink-0 cursor-pointer">Join Setup</button>
+              </form>
+            </template>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div x-show="currentView === 'gallery'" x-transition class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div>
+        <h1 class="text-3xl font-black tracking-tight text-white">Ecosystem Matrix Grid</h1>
+        <p class="text-xs text-zinc-500 mt-1">Real-time indexed routing interface for absolute scope isolation parameters.</p>
+      </div>
+
+      <div class="flex flex-col md:flex-row gap-4 justify-between items-stretch md:items-center bg-zinc-950 border border-zinc-900 p-4 rounded-2xl shadow-2xl">
+        <div class="flex-1 flex items-center bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 focus-within:border-indigo-500 transition">
+          <i data-lucide="search" class="text-zinc-500 shrink-0 w-4 h-4"></i>
+          <input type="text" x-model="searchQuery" placeholder="Filter active nodes by title, tags, creator..." class="w-full bg-transparent px-3 text-xs text-white focus:outline-none" />
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 px-3 py-2 rounded-xl text-xs">
+            <i data-lucide="sliders-horizontal" class="text-zinc-400 w-3.5 h-3.5"></i>
+            <select x-model="selectedCategory" class="bg-transparent text-white focus:outline-none font-semibold cursor-pointer">
+              <option value="All" class="bg-zinc-900">All Scopes</option>
+              <template x-for="c in categories" :key="c.name">
+                <option :value="c.name" x-text="c.name" class="bg-zinc-900"></option>
+              </template>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-2 bg-zinc-900 border border-zinc-800 px-3 py-2 rounded-xl text-xs">
+            <i data-lucide="arrow-up-down" class="text-zinc-400 w-3.5 h-3.5"></i>
+            <select x-model="sortBy" class="bg-transparent text-white focus:outline-none font-semibold cursor-pointer">
+              <option value="Latest" class="bg-zinc-900">Latest Ingestion</option>
+              <option value="Most Viewed" class="bg-zinc-900">High Visibility</option>
+              <option value="Most Downloaded" class="bg-zinc-900">High Density Downloads</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
+        <template x-for="img in getFilteredImages()" :key="img.id">
+          <div class="masonry-col relative overflow-hidden rounded-2xl bg-zinc-900 border border-zinc-800 shadow-xl group">
+            <div class="relative overflow-hidden bg-zinc-950 aspect-auto cursor-zoom-in" @click="triggerLightbox(img)">
+              <img :src="img.thumbnailUrl" :alt="img.title" class="w-full h-auto object-cover transform transition duration-500 group-hover:scale-102" />
+              <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-black/30 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col justify-between p-4" @click.stop>
+                <div class="flex justify-between items-center">
+                  <span class="text-[10px] font-bold px-2 py-0.5 bg-black/60 border border-zinc-800 text-cyan-400 rounded-lg" x-text="img.category"></span>
+                  <div class="flex gap-1.5">
+                    <button @click="toggleFavorite(img.id)" :class="isFavorite(img.id) ? 'bg-rose-600 border-rose-500 text-white' : 'bg-black/60 border-zinc-800 text-zinc-300'" class="p-2 rounded-xl border backdrop-blur-md transition cursor-pointer">
+                      <i data-lucide="heart" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button @click="viewAssetDetail(img)" class="p-2 bg-black/60 border border-zinc-800 text-zinc-300 hover:text-white rounded-xl transition backdrop-blur-md cursor-pointer">
+                      <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <h4 class="text-xs font-bold text-white truncate" x-text="img.title"></h4>
+                  <div class="flex items-center justify-between mt-2 pt-2 border-t border-zinc-800/60">
+                    <div class="flex items-center gap-1.5">
+                      <img :src="img.author.avatar" alt="" class="w-4 h-4 rounded object-cover" />
+                      <span class="text-[10px] text-zinc-300 truncate max-w-[80px]" x-text="img.author.name"></span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[10px] text-zinc-400 font-mono">
+                      <span class="flex items-center gap-0.5"><i data-lucide="eye" class="w-3 h-3"></i> <span x-text="img.views"></span></span>
+                      <button @click="downloadAsset(img)" class="hover:text-indigo-400 transition flex items-center gap-0.5 cursor-pointer"><i data-lucide="download" class="w-3 h-3"></i> <span x-text="img.downloads"></span></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </template>
+      </div>
+
+      <template x-if="getFilteredImages().length === 0">
+        <div class="text-center py-24 border border-dashed border-zinc-800 rounded-3xl">
+          <p class="text-xs text-zinc-500">No matching pipeline traces match your query context.</p>
+        </div>
+      </template>
+
+      <template x-if="getFilteredImages().length > 0 && itemsLimit < totalAvailableCount()">
+        <div class="text-center pt-8">
+          <button @click="itemsLimit += 16" class="px-6 py-3 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-xl text-xs font-bold text-zinc-300 transition cursor-pointer">
+            Load Next Sequential Layer
+          </button>
+        </div>
+      </template>
+    </div>
+
+    <div x-show="currentView === 'image-detail'" x-transition class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-12">
+      <button @click="navigate('gallery')" class="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-400 hover:text-white transition cursor-pointer">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i> Back to Stream Grid
+      </button>
+
+      <template x-if="selectedImage">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          <div class="lg:col-span-2 space-y-4">
+            <div class="bg-zinc-950 border border-zinc-900 rounded-3xl p-2.5 shadow-2xl overflow-hidden">
+              <img :src="selectedImage.url" :alt="selectedImage.title" class="w-full h-auto max-h-[75vh] object-contain rounded-2xl mx-auto shadow-inner" />
+            </div>
+            <div class="flex justify-between items-start px-2">
+              <div>
+                <h1 class="text-xl font-black text-white tracking-tight" x-text="selectedImage.title"></h1>
+                <p class="text-xs text-zinc-400 mt-2 leading-relaxed" x-text="selectedImage.description"></p>
+              </div>
+              <button @click="toggleFavorite(selectedImage.id)" :class="isFavorite(selectedImage.id) ? 'bg-rose-600 border-rose-500 text-white' : 'bg-zinc-900 border-zinc-800 text-zinc-400'" class="p-3 rounded-xl border shrink-0 transition cursor-pointer">
+                <i data-lucide="heart" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-6 bg-zinc-950 border border-zinc-900 p-6 rounded-3xl shadow-2xl">
+            <div class="flex items-center justify-between pb-4 border-b border-zinc-900">
+              <div class="flex items-center gap-2.5">
+                <img :src="selectedImage.author.avatar" alt="" class="w-9 h-9 rounded-xl object-cover border border-zinc-800" />
+                <div>
+                  <h3 class="text-xs font-bold text-white" x-text="selectedImage.author.name"></h3>
+                  <span class="text-[10px] text-zinc-500 block" x-text="'@' + selectedImage.author.username"></span>
+                </div>
+              </div>
+              <span class="text-[10px] bg-indigo-950/60 text-indigo-400 border border-indigo-900 font-bold px-2 py-0.5 rounded-md">Verified Node</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-4 text-xs font-mono">
+              <div class="bg-zinc-900/40 p-3 rounded-xl border border-zinc-900">
+                <span class="text-zinc-500 text-[10px] block mb-0.5">Visibility Hits</span>
+                <span class="font-bold text-white text-sm" x-text="selectedImage.views.toLocaleString()"></span>
+              </div>
+              <div class="bg-zinc-900/40 p-3 rounded-xl border border-zinc-900">
+                <span class="text-zinc-500 text-[10px] block mb-0.5">Acquisitions</span>
+                <span class="font-bold text-white text-sm" x-text="selectedImage.downloads.toLocaleString()"></span>
+              </div>
+            </div>
+
+            <div class="space-y-3" x-data="{ targetRes: 'HD' }">
+              <label class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">Target Output Resolution</label>
+              <div class="grid grid-cols-4 gap-1 bg-zinc-900 p-1 border border-zinc-800 rounded-xl">
+                <button @click="targetRes = 'Small'" :class="targetRes === 'Small' ? 'bg-indigo-600 text-white shadow-sm' : 'text-zinc-400'" class="py-1.5 rounded-lg text-[10px] font-bold uppercase transition cursor-pointer">Small</button>
+                <button @click="targetRes = 'Medium'" :class="targetRes === 'Medium' ? 'bg-indigo-600 text-white shadow-sm' : 'text-zinc-400'" class="py-1.5 rounded-lg text-[10px] font-bold uppercase transition cursor-pointer">Medium</button>
+                <button @click="targetRes = 'HD'" :class="targetRes === 'HD' ? 'bg-indigo-600 text-white shadow-sm' : 'text-zinc-400'" class="py-1.5 rounded-lg text-[10px] font-bold uppercase transition cursor-pointer">HD</button>
+                <button @click="targetRes = '4K'" :class="targetRes === '4K' ? 'bg-indigo-600 text-white shadow-sm' : 'text-zinc-400'" class="py-1.5 rounded-lg text-[10px] font-bold uppercase transition cursor-pointer">4K</button>
+              </div>
+
+              <button @click="downloadAsset(selectedImage)" class="w-full py-3 bg-gradient-to-r from-indigo-600 to-indigo-500 hover:from-indigo-500 hover:to-indigo-400 text-white text-xs font-extrabold rounded-xl shadow-lg transition flex items-center justify-center gap-2 cursor-pointer">
+                <i data-lucide="download" class="w-4 h-4"></i> Request Immediate Allocation
+              </button>
+            </div>
+
+            <div class="pt-4 border-t border-zinc-900 space-y-2 text-[11px] font-mono">
+              <div class="flex justify-between"><span class="text-zinc-500">Spatial Aspect Ratio</span> <span class="text-zinc-300 font-bold" x-text="selectedImage.resolution"></span></div>
+              <div class="flex justify-between"><span class="text-zinc-500">Ingestion Trace</span> <span class="text-zinc-300" x-text="selectedImage.uploadDate"></span></div>
+              <div class="flex justify-between"><span class="text-zinc-500">Format Optimization</span> <span class="text-zinc-300">image/jpeg raw</span></div>
+            </div>
+
+            <div class="space-y-1.5 pt-2">
+              <span class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider block">Indexed Node Tags</span>
+              <div class="flex flex-wrap gap-1">
+                <template x-for="tag in selectedImage.tags" :key="tag">
+                  <span class="text-[10px] bg-zinc-900 text-zinc-400 px-2 py-0.5 rounded border border-zinc-800" x-text="'#'+tag"></span>
+                </template>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+
+    <div x-show="currentView.startsWith('auth-')" x-transition class="max-w-md mx-auto my-20 px-4">
+      <div class="p-8 bg-zinc-950 border border-zinc-900 rounded-3xl shadow-2xl space-y-6 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-32 h-32 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="text-center">
+          <h2 class="text-lg font-black text-white tracking-tight uppercase">
+            <span x-show="currentView === 'auth-login'">Authorization Portal</span>
+            <span x-show="currentView === 'auth-register'">Register Key Node</span>
+            <span x-show="currentView === 'auth-forgot'">Recover Access Token</span>
+          </h2>
+          <p class="text-xs text-zinc-500 mt-1">AlphaPics unified identification protocol.</p>
+        </div>
+
+        <form @submit.prevent="executeAuthSim()" class="space-y-4">
+          <div class="space-y-1">
+            <label class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">Email Node Address</label>
+            <div class="flex items-center bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 focus-within:border-indigo-500 transition">
+              <i data-lucide="mail" class="text-zinc-500 w-4 h-4"></i>
+              <input type="email" required placeholder="operator@domain.xyz" class="w-full bg-transparent px-3 text-xs text-white focus:outline-none" />
+            </div>
+          </div>
+
+          <template x-if="currentView !== 'auth-forgot'">
+            <div class="space-y-1">
+              <label class="text-[10px] font-bold text-zinc-400 uppercase tracking-wider block">Credential Passphrase</label>
+              <div class="flex items-center bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2.5 focus-within:border-indigo-500 transition">
+                <i data-lucide="key-round" class="text-zinc-500 w-4 h-4"></i>
+                <input type="password" required placeholder="••••••••••••" class="w-full bg-transparent px-3 text-xs text-white focus:outline-none" />
+              </div>
+            </div>
+          </template>
+
+          <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold rounded-xl transition shadow-lg shadow-indigo-600/10 cursor-pointer">
+            Confirm and Verify Protocol
+          </button>
+        </form>
+
+        <div class="flex items-center justify-between text-[11px] pt-2 border-t border-zinc-900 text-zinc-500">
+          <button @click="navigate('auth-login')" x-show="currentView !== 'auth-login'" class="hover:text-white transition cursor-pointer">Return to Login</button>
+          <button @click="navigate('auth-forgot')" x-show="currentView === 'auth-login'" class="hover:text-white transition cursor-pointer">Lost Passphrase?</button>
+          <button @click="navigate('auth-register')" x-show="currentView === 'auth-login'" class="text-indigo-400 font-bold hover:underline cursor-pointer">Instantiate Node</button>
+        </div>
+      </div>
+    </div>
+
+    <div x-show="currentView === 'dashboard'" x-transition class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
+      <div class="bg-gradient-to-r from-zinc-950 to-zinc-900 border border-zinc-900 p-6 sm:p-8 rounded-3xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 shadow-2xl relative overflow-hidden">
+        <div class="flex items-center gap-4">
+          <img :src="user.avatar" alt="" class="w-16 h-16 rounded-2xl object-cover border border-zinc-800 shadow-md" />
+          <div class="space-y-1">
+            <h2 class="text-lg font-black text-white tracking-tight" x-text="user.name"></h2>
+            <p class="text-xs text-zinc-400">@<span x-text="user.username"></span> <span class="mx-1 text-zinc-700">•</span> Operator Alpha Clearance</p>
+            <p class="text-[11px] text-zinc-500 italic" x-text="'&ldquo;' + user.bio + '&rdquo;'"></p>
+          </div>
+        </div>
+
+        <div class="flex gap-6 text-center border-l border-zinc-800/80 pl-6">
+          <div>
+            <div class="text-xl font-black text-white font-mono" x-text="favorites.length"></div>
+            <div class="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">Bookmarks</div>
+          </div>
+          <div>
+            <div class="text-xl font-black text-indigo-400 font-mono" x-text="downloadHistory.length"></div>
+            <div class="text-[10px] uppercase font-bold text-zinc-500 tracking-wider">Acquired</div>
+          </div>
+        </div>
+      </div>
+
+      <div x-data="{ localTab: 'favs' }" class="space-y-6">
+        <div class="flex border-b border-zinc-900 gap-1">
+          <button @click="localTab = 'favs'" :class="localTab === 'favs' ? 'border-indigo-500 text-white font-black' : 'border-transparent text-zinc-500'" class="pb-3 text-xs font-bold uppercase tracking-wider px-4 border-b-2 transition flex items-center gap-1.5 cursor-pointer">Saved Archives</button>
+          <button @click="localTab = 'downloads'" :class="localTab === 'downloads' ? 'border-indigo-500 text-white font-black' : 'border-transparent text-zinc-500'" class="pb-3 text-xs font-bold uppercase tracking-wider px-4 border-b-2 transition flex items-center gap-1.5 cursor-pointer">Allocation History</button>
+        </div>
+
+        <div class="pt-2">
+          <div class="columns-1 sm:columns-2 md:columns-3 lg:columns-4 gap-4 space-y-4">
+            <template x-for="img in getUserScopedImages(localTab)" :key="img.id">
+              <div class="masonry-col relative overflow-hidden rounded-2xl bg-zinc-900 border border-zinc-800 shadow-xl group">
+                <div class="relative overflow-hidden bg-zinc-950 aspect-auto cursor-zoom-in" @click="triggerLightbox(img)">
+                  <img :src="img.thumbnailUrl" alt="" class="w-full h-auto object-cover" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent opacity-0 group-hover:opacity-100 transition duration-200 p-4 flex flex-col justify-end" @click.stop>
+                    <h5 class="text-xs font-bold text-white truncate" x-text="img.title"></h5>
+                    <button @click="viewAssetDetail(img)" class="mt-2 text-[10px] font-bold text-indigo-400 hover:underline inline-flex items-center gap-0.5 cursor-pointer">Parameters <i data-lucide="arrow-up-right" class="w-3 h-3"></i></button>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+          <template x-if="getUserScopedImages(localTab).length === 0">
+            <p class="text-xs text-zinc-600 py-12 text-center border border-dashed border-zinc-900 rounded-2xl">No recorded logs registered inside this sub-cache parameters.</p>
+          </template>
+        </div>
+      </div>
+    </div>
+
+    <div x-show="currentView === 'admin'" x-transition class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div>
+        <h1 class="text-2xl font-black text-white tracking-tight flex items-center gap-2">
+          <i data-lucide="shield-check" class="text-indigo-500 w-6 h-6"></i> High-Clearance Management Hub
+        </h1>
+        <p class="text-xs text-zinc-500 mt-0.5">Control monitoring layers across system database elements directly.</p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="p-5 bg-zinc-950 border border-zinc-900 rounded-2xl">
+          <h3 class="text-[10px] uppercase font-bold text-zinc-400 tracking-wider mb-4">Traffic Velocity Metrics (Views)</h3>
+          <div class="h-36 flex items-end gap-2 pt-4">
+            <div class="flex-1 bg-zinc-900 h-[30%] rounded-md hover:bg-indigo-500 transition-all duration-300"></div>
+            <div class="flex-1 bg-zinc-900 h-[45%] rounded-md hover:bg-indigo-500 transition-all duration-300"></div>
+            <div class="flex-1 bg-zinc-900 h-[60%] rounded-md hover:bg-indigo-500 transition-all duration-300"></div>
+            <div class="flex-1 bg-indigo-950 h-[85%] border border-indigo-500 rounded-md hover:bg-indigo-500 transition-all duration-300"></div>
+            <div class="flex-1 bg-zinc-900 h-[50%] rounded-md hover:bg-indigo-500 transition-all duration-300"></div>
+            <div class="flex-1 bg-zinc-900 h-[70%] rounded-md hover:bg-indigo-500 transition-all duration-300"></div>
+            <div class="flex-1 bg-zinc-900 h-[95%] rounded-md hover:bg-indigo-500 transition-all duration-300"></div>
+          </div>
+        </div>
+        <div class="p-5 bg-zinc-950 border border-zinc-900 rounded-2xl">
+          <h3 class="text-[10px] uppercase font-bold text-zinc-400 tracking-wider mb-4">Conversion Density (Downloads)</h3>
+          <div class="h-36 flex items-end gap-2 pt-4">
+            <div class="flex-1 bg-zinc-900 h-[15%] rounded-md hover:bg-cyan-400 transition-all duration-300"></div>
+            <div class="flex-1 bg-zinc-900 h-[25%] rounded-md hover:bg-cyan-400 transition-all duration-300"></div>
+            <div class="flex-1 bg-zinc-900 h-[40%] rounded-md hover:bg-cyan-400 transition-all duration-300"></div>
+            <div class="flex-1 bg-cyan-950 h-[65%] border border-cyan-500 rounded-md hover:bg-cyan-400 transition-all duration-300"></div>
+            <div class="flex-1 bg-zinc-900 h-[35%] rounded-md hover:bg-cyan-400 transition-all duration-300"></div>
+            <div class="flex-1 bg-zinc-900 h-[55%] rounded-md hover:bg-cyan-400 transition-all duration-300"></div>
+            <div class="flex-1 bg-zinc-900 h-[80%] rounded-md hover:bg-cyan-400 transition-all duration-300"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+        <form @submit.prevent="injectAdminImage()" class="p-5 bg-zinc-950 border border-zinc-900 rounded-2xl space-y-4">
+          <h4 class="text-xs font-black uppercase text-zinc-300 tracking-wider">Inject System Image Node</h4>
+          
+          <div class="space-y-1">
+            <label class="text-[10px] text-zinc-500 uppercase font-bold">Image Title</label>
+            <input type="text" required x-model="adminForm.title" placeholder="E.g. Neon Horizon Telemetry" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+          </div>
+          <div class="space-y-1">
+            <label class="text-[10px] text-zinc-500 uppercase font-bold">Category Scope</label>
+            <select x-model="adminForm.category" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none">
+              <template x-for="c in categories" :key="c.name">
+                <option :value="c.name" x-text="c.name"></option>
+              </template>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label class="text-[10px] text-zinc-500 uppercase font-bold">Absolute Source URL</label>
+            <input type="url" required x-model="adminForm.url" placeholder="https://images.unsplash.com/photo-..." class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+          </div>
+
+          <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl transition cursor-pointer">
+            Deploy Live Registry Entry
+          </button>
+        </form>
+
+        <div class="lg:col-span-2 bg-zinc-950 border border-zinc-900 rounded-2xl overflow-hidden">
+          <div class="p-4 bg-zinc-900/40 border-b border-zinc-900 font-bold text-xs text-zinc-400 uppercase tracking-wider">Memory Allocation Logs</div>
+          <div class="max-h-80 overflow-y-auto divide-y divide-zinc-900">
+            <template x-for="img in images.slice(0, 20)" :key="img.id">
+              <div class="p-3 flex items-center justify-between text-xs hover:bg-zinc-900/20 transition">
+                <div class="flex items-center gap-2 truncate">
+                  <img :src="img.thumbnailUrl" alt="" class="w-8 h-8 object-cover rounded-lg border border-zinc-800 shrink-0" />
+                  <div class="truncate">
+                    <span class="font-bold text-white truncate block" x-text="img.title"></span>
+                    <span class="text-[10px] text-zinc-500 font-mono" x-text="img.id + ' • ' + img.category"></span>
+                  </div>
+                </div>
+                <button @click="purgeImageRecord(img.id)" class="text-zinc-500 hover:text-rose-400 transition cursor-pointer">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </template>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div x-show="['about', 'privacy', 'terms', 'faq'].includes(currentView)" x-transition class="max-w-3xl mx-auto px-4 py-16">
+      <div class="p-8 bg-zinc-950 border border-zinc-900 rounded-3xl shadow-2xl space-y-6">
+        
+        <div x-show="currentView === 'about'" class="space-y-3">
+          <h2 class="text-xl font-black text-white uppercase tracking-tight">Mission Architecture</h2>
+          <p class="text-zinc-400 text-xs leading-relaxed">
+            AlphaPics delivers next-generation high-fidelity raw media asset optimization vectors. Designed cleanly as an asset framework environment, the platform maps zero-latency imagery deployment nodes for demanding structural applications globally.
+          </p>
+        </div>
+
+        <div x-show="currentView === 'privacy'" class="space-y-3">
+          <h2 class="text-xl font-black text-white uppercase tracking-tight">Privacy Strategy Framework</h2>
+          <p class="text-zinc-400 text-xs leading-relaxed">
+            We prioritize metadata boundary isolation. Client interactions, authentication telemetry sequences, and download traces are recorded locally in browser state context fields, completely tracking isolation constraints securely.
+          </p>
+        </div>
+
+        <div x-show="currentView === 'terms'" class="space-y-3">
+          <h2 class="text-xl font-black text-white uppercase tracking-tight">Terms of Engagement</h2>
+          <p class="text-zinc-400 text-xs leading-relaxed">
+            All structural photo media nodes hosted across the AlphaPics matrix ecosystem operate securely under the verified Creative Commons license framework layer, optimized completely for open enterprise development tracking paths.
+          </p>
+        </div>
+
+        <div x-show="currentView === 'faq'" class="space-y-4">
+          <h2 class="text-xl font-black text-white uppercase tracking-tight">F.A.Q Core Index</h2>
+          <div class="space-y-3 text-xs">
+            <div>
+              <h4 class="font-bold text-indigo-400">What defines the default baseline dimension specification?</h4>
+              <p class="text-zinc-500 mt-0.5">All assets maintain minimum structural Ultra-HD or uncompressed full-frame sensor metric files.</p>
+            </div>
+            <div>
+              <h4 class="font-bold text-indigo-400">Can I request immediate administrative node allocation?</h4>
+              <p class="text-zinc-500 mt-0.5">Identity parameters holding verified admin clearance signatures can deploy live runtime records instantly.</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <div x-show="lightbox.isOpen" x-transition class="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md select-none" style="display: none;">
+    <div class="absolute inset-0 cursor-zoom-out" @click="lightbox.isOpen = false"></div>
+    
+    <div class="absolute top-4 inset-x-4 flex justify-between items-center z-50 pointer-events-none">
+      <div class="text-white text-xs font-mono font-bold bg-zinc-900/90 px-3 py-1.5 rounded-xl border border-zinc-800 backdrop-blur-md" x-text="lightbox.activeImage ? lightbox.activeImage.title + ' | ' + lightbox.activeImage.resolution : ''"></div>
+      <div class="flex items-center gap-2 pointer-events-auto">
+        <button @click="lightbox.isOpen = false" class="p-2 bg-zinc-900/90 hover:bg-zinc-800 text-zinc-300 hover:text-rose-400 border border-zinc-800 rounded-xl transition cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="max-w-[85vw] max-h-[80vh] pointer-events-none transition-transform duration-200">
+      <template x-if="lightbox.activeImage">
+        <img :src="lightbox.activeImage.url" class="max-w-full max-h-[80vh] rounded-xl object-contain shadow-2xl border border-zinc-900" />
+      </template>
+    </div>
+  </div>
+
+  <footer class="border-t border-zinc-900 bg-black text-zinc-500 text-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-4 gap-8">
+      <div class="space-y-3">
+        <div class="flex items-center gap-2">
+          <div class="p-1.5 bg-gradient-to-tr from-indigo-600 to-cyan-500 rounded-lg">
+            <i data-lucide="camera" class="w-3.5 h-3.5 text-white"></i>
+          </div>
+          <span class="text-sm font-black text-white tracking-tight">AlphaPics</span>
+        </div>
+        <p class="text-[11px] text-zinc-600 leading-relaxed">Discover, save, and download stunning high-quality photos. Curated by the architectural minds of advanced imagery.</p>
+      </div>
+
+      <div>
+        <h5 class="text-zinc-300 font-bold uppercase tracking-wider text-[10px] mb-3">Ecosystem Paths</h5>
+        <ul class="space-y-2 text-[11px]">
+          <li><button @click="navigate('gallery')" class="hover:text-white transition cursor-pointer">Stream Grid Matrix</button></li>
+          <li><button @click="navigate('about')" class="hover:text-white transition cursor-pointer">System Architecture</button></li>
+        </ul>
+      </div>
+
+      <div>
+        <h5 class="text-zinc-300 font-bold uppercase tracking-wider text-[10px] mb-3">Compliance Core</h5>
+        <ul class="space-y-2 text-[11px]">
+          <li><button @click="navigate('privacy')" class="hover:text-white transition cursor-pointer">Privacy Protocol</button></li>
+          <li><button @click="navigate('terms')" class="hover:text-white transition cursor-pointer">Terms Matrix</button></li>
+          <li><button @click="navigate('faq')" class="hover:text-white transition cursor-pointer">F.A.Q System</button></li>
+        </ul>
+      </div>
+
+      <div>
+        <h5 class="text-zinc-300 font-bold uppercase tracking-wider text-[10px] mb-3">Ecosystem Keys</h5>
+        <div class="flex gap-2.5 mt-1">
+          <a href="#" class="p-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl border border-zinc-800 transition"><i data-lucide="twitter" class="w-3.5 h-3.5"></i></a>
+          <a href="#" class="p-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-xl border border-zinc-800 transition"><i data-lucide="github" class="w-3.5 h-3.5"></i></a>
+        </div>
+      </div>
+    </div>
+    
+    <div class="border-t border-zinc-950 py-4 text-center text-[10px] text-zinc-700 font-mono">
+      &copy; 2026 AlphaPics Architecture Node. All runtime logs absolute.
+    </div>
+  </footer>
+
+  <script>
+    function alphaPicsApp() {
+      return {
+        // Universal Scope State
+        currentView: 'home',
+        searchQuery: '',
+        selectedCategory: 'All',
+        sortBy: 'Latest',
+        itemsLimit: 16,
+        
+        // Data Collections
+        images: [],
+        categories: [],
+        
+        // Relational Tracking Lists
+        favorites: ['img-3', 'img-14', 'img-45'],
+        downloadHistory: ['img-8', 'img-22'],
+        
+        // Modals States
+        lightbox: {
+          isOpen: false,
+          activeImage: null
+        },
+        
+        // Auth Session Parameters
+        isAuthenticated: true,
+        user: {
+          name: 'Chief Creator',
+          username: 'alphacreator',
+          avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80',
+          bio: 'Immersive architect capturing hyper-visual timelines.',
+          role: 'admin'
+        },
+        
+        // Creation Ingestion Admin Form Data
+        adminForm: {
+          title: '',
+          category: 'Nature',
+          url: ''
+        },
+
+        // Life Cycle Ingestion Initialization Strategy
+        initEcosystem() {
+          this.generateStructuralCategories();
+          this.generateComprehensiveDatabase();
+          // Defer graphic script generation slightly to guarantee DOM mounting stability
+          setTimeout(() => { lucide.createIcons(); }, 100);
+        },
+
+        // Switch Location Routes Map Wrapper
+        navigate(viewTarget) {
+          this.currentView = viewTarget;
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          setTimeout(() => { lucide.createIcons(); }, 50);
+        },
+
+        selectCategoryAndRoute(categoryName) {
+          this.selectedCategory = categoryName;
+          this.searchQuery = '';
+          this.navigate('gallery');
+        },
+
+        executeHeroSearch() {
+          this.selectedCategory = 'All';
+          this.navigate('gallery');
+        },
+
+        // Systematic Generation Pipeline populating exactly 100+ items across 20 strict classifications
+        generateStructuralCategories() {
+          const names = [
+            'Nature', 'Mountains', 'Beaches', 'Forests', 'Wildlife',
+            'Cities', 'Architecture', 'Technology', 'Cars', 'Motorcycles',
+            'Food', 'Travel', 'Space', 'Abstract Art', 'Wallpapers',
+            'Business', 'Fashion', 'Sports', 'Gaming', 'AI Generated Art'
+          ];
+          
+          const staticIds = [
+            'photo-1441974231531-c6227db76b6e', 'photo-1464822759023-fed622ff2c3b',
+            'photo-1507525428034-b723cf961d3e', 'photo-1448375240586-882707db888b',
+            'photo-1474511320723-9a56873867b5', 'photo-1477959858617-67f85cf4f1df',
+            'photo-1486406146926-c627a92ad1ab', 'photo-1518770660439-4636190af475',
+            'photo-1503376780353-7e6692767b70', 'photo-1558981806-ec527fa84c39',
+            'photo-1504674900247-0877df9cc836', 'photo-1488646953014-85cb44e25828',
+            'photo-1451187580459-43490279c0fa', 'photo-1541701494587-cb58502866ab',
+            'photo-1496568818309-53d7c7753022', 'photo-1486406146926-c627a92ad1ab',
+            'photo-1483985988355-763728e1935b', 'photo-1461896836934-ffe607ba8211',
+            'photo-1538481199705-c710c4e965fc', 'photo-1618005182384-a83a8bd57fbe'
+          ];
+
+          this.categories = names.map((name, idx) => ({
+            name: name,
+            cover: `https://images.unsplash.com/${staticIds[idx]}?w=500&auto=format&fit=crop&q=70`
+          }));
+        },
+
+        generateComprehensiveDatabase() {
+          let list = [];
+          let currentId = 1;
+          const authors = [
+            { name: 'Marcus Vance', username: 'marcusv', avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80' },
+            { name: 'Elena Rostova', username: 'elenarost', avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80' },
+            { name: 'Sarah Jenkins', username: 'sjenkins', avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&auto=format&fit=crop&q=80' }
+          ];
+
+          const baseUnsplashTokens = [
+            'photo-1447752875215-b2761acb3c5d', 'photo-1470071459604-3b5ec3a7fe05',
+            'photo-1501854140801-50d01698950b', 'photo-1441974231531-c6227db76b6e',
+            'photo-1464822759023-fed622ff2c3b', 'photo-1519681393784-d120267933ba',
+            'photo-1507525428034-b723cf961d3e', 'photo-1519046904884-53103b34b206',
+            'photo-1511497584788-876760111969', 'photo-1473448912268-2022ce9509d8',
+            'photo-1534447677768-be436bb09401', 'photo-1546182990-dffeafbe841d',
+            'photo-1513694203232-719a280e022f', 'photo-1480714378408-67cf0d13bc1b',
+            'photo-1511818966892-d7d671e672a2', 'photo-1600585154340-be6161a56a0c',
+            'photo-1526374965328-7f61d4dc18c5', 'photo-1531297484001-80022131f5a1',
+            'photo-1580273916550-e323be2ae537', 'photo-1552519507-da3b142c6e3d'
+          ];
+
+          // Distribute 6 items per category uniformly to easily yield 120 absolute records
+          this.categories.forEach((cat) => {
+            for(let i = 1; i <= 6; i++) {
+              const uToken = baseUnsplashTokens[(currentId) % baseUnsplashTokens.length];
+              const authorNode = authors[currentId % authors.length];
+              const v = Math.floor(Math.random() * 45000) + 1100;
+              const d = Math.floor(v * 0.22);
+              
+              list.push({
+                id: `img-${currentId}`,
+                title: `${cat.name} Composition Masterpiece v${i}`,
+                description: `High precision physical asset telemetry processing layer capturing deep structural ${cat.name.toLowerCase()} environments.`,
+                category: cat.name,
+                tags: [cat.name.toLowerCase(), 'alphapics', 'curated', `node-${currentId}`],
+                author: authorNode,
+                views: v,
+                downloads: d,
+                likes: Math.floor(d * 0.4),
+                uploadDate: `2026-0${Math.floor(Math.random()*5)+1}-12`,
+                resolution: i % 2 === 0 ? '3840 x 2160' : '6000 x 4000',
+                url: `https://images.unsplash.com/${uToken}?w=1400&auto=format&fit=crop&q=85`,
+                thumbnailUrl: `https://images.unsplash.com/${uToken}?w=500&auto=format&fit=crop&q=75`
+              });
+              currentId++;
+            }
+          });
+
+          this.images = list;
+        },
+
+        // Client Computational Filtering Matrices
+        getTrendingImages() {
+          return this.images.slice(8, 16);
+        },
+
+        getFilteredImages() {
+          let out = [...this.images];
+
+          if (this.selectedCategory !== 'All') {
+            out = out.filter(img => img.category === this.selectedCategory);
+          }
+
+          if (this.searchQuery.trim() !== '') {
+            const q = this.searchQuery.toLowerCase();
+            out = out.filter(img => 
+              img.title.toLowerCase().includes(q) || 
+              img.category.toLowerCase().includes(q) ||
+              img.tags.some(t => t.toLowerCase().includes(q))
+            );
+          }
+
+          if (this.sortBy === 'Latest') {
+            out.sort((a,b) => b.id.localeCompare(a.id));
+          } else if (this.sortBy === 'Most Viewed') {
+            out.sort((a,b) => b.views - a.views);
+          } else if (this.sortBy === 'Most Downloaded') {
+            out.sort((a,b) => b.downloads - a.downloads);
+          }
+
+          return out.slice(0, this.itemsLimit);
+        },
+
+        totalAvailableCount() {
+          return this.images.length;
+        },
+
+        getUserScopedImages(scope) {
+          if (scope === 'favs') {
+            return this.images.filter(img => this.favorites.includes(img.id));
+          }
+          return this.images.filter(img => this.downloadHistory.includes(img.id));
+        },
+
+        // Business Logic Functional Interactions
+        isFavorite(id) {
+          return this.favorites.includes(id);
+        },
+
+        toggleFavorite(id) {
+          if (this.favorites.includes(id)) {
+            this.favorites = this.favorites.filter(fId => fId !== id);
+          } else {
+            this.favorites.push(id);
+          }
+        },
+
+        downloadAsset(img) {
+          img.downloads++;
+          if (!this.downloadHistory.includes(img.id)) {
+            this.downloadHistory.push(img.id);
+          }
+          
+          // Mimic pure browser dynamic layout stream fetch download execution
+          const link = document.createElement('a');
+          link.href = img.url;
+          link.download = `${img.title}-alphapics.jpg`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        },
+
+        triggerLightbox(img) {
+          this.lightbox.activeImage = img;
+          this.lightbox.isOpen = true;
+          setTimeout(() => { lucide.createIcons(); }, 50);
+        },
+
+        viewAssetDetail(img) {
+          img.views++;
+          this.selectedImage = img;
+          this.navigate('image-detail');
+        },
+
+        // Authorization State Mimic Control
+        executeAuthSim() {
+          this.isAuthenticated = true;
+          this.navigate('dashboard');
+        },
+
+        logout() {
+          this.isAuthenticated = false;
+          this.favorites = [];
+          this.downloadHistory = [];
+          this.navigate('home');
+        },
+
+        // Admin Mutation Methods Ingestion Execution
+        injectAdminImage() {
+          if(!this.adminForm.title || !this.adminForm.url) return;
+          
+          const customNode = {
+            id: `img-injected-${Date.now()}`,
+            title: this.adminForm.title,
+            description: 'Administrative runtime direct system database injection layer verified.',
+            category: this.adminForm.category,
+            tags: ['admin', 'runtime-node'],
+            author: { name: 'System Admin Core', username: 'admin', avatar: this.user.avatar },
+            views: 104,
+            downloads: 12,
+            likes: 4,
+            uploadDate: '2026-06-17',
+            resolution: '3840 x 2160',
+            url: this.adminForm.url,
+            thumbnailUrl: this.adminForm.url
+          };
+
+          this.images.unshift(customNode);
+          this.adminForm.title = '';
+          this.adminForm.url = '';
+          alert('Asset sequence mapped to production database register successfully.');
+        },
+
+        purgeImageRecord(id) {
+          this.images = this.images.filter(img => img.id !== id);
+        }
+      };
+    }
+  </script>
+</body>
+</html>
